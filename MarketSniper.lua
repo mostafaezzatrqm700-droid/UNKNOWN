@@ -1,6 +1,6 @@
 --[[
-    MARKET SNIPER v1.3
-    Version: 1.3
+    MARKET SNIPER v1.4
+    Version: 1.4
     Target: Chop a Tree and Grow an Egg - MarketMenu
 
     Features:
@@ -109,11 +109,11 @@ local function readRow(row)
 end
 
 -- UI
-local old = playerGui:FindFirstChild("MarketSniperUI_v1_3")
+local old = playerGui:FindFirstChild("MarketSniperUI_v1_4")
 if old then old:Destroy() end
 
 local screen = Instance.new("ScreenGui")
-screen.Name = "MarketSniperUI_v1_3"
+screen.Name = "MarketSniperUI_v1_4"
 screen.ResetOnSpawn = false
 screen.Parent = playerGui
 
@@ -177,45 +177,64 @@ local function makeButton(text, y, callback)
     return button
 end
 
-local titleLabel = makeLabel("MARKET SNIPER v1.3  •  DRAG TO MOVE", 8, 28)
--- Reliable mouse + touch dragging. Drag using the title bar.
-titleLabel.Active = true
-local dragging = false
-local dragInput = nil
-local dragStart = nil
-local frameStart = nil
+local titleLabel = makeLabel("MARKET SNIPER v1.4  •  DRAG TO MOVE", 8, 28)
+-- MARKET SNIPER v1.4: explicit drag surface and Roblox input tracking.
+frame.Draggable = true -- fallback for executors/clients that support legacy dragging
 
-titleLabel.InputBegan:Connect(function(input)
+local dragBar = Instance.new("TextButton")
+dragBar.Name = "DragBar_v1_4"
+dragBar.Size = UDim2.new(1, 0, 0, 36)
+dragBar.Position = UDim2.fromOffset(0, 0)
+dragBar.BackgroundTransparency = 1
+dragBar.Text = ""
+dragBar.AutoButtonColor = false
+dragBar.Active = true
+dragBar.ZIndex = 20
+dragBar.Parent = frame
+
+titleLabel.Text = "MARKET SNIPER v1.4  •  DRAG HERE"
+titleLabel.Active = false
+titleLabel.ZIndex = 10
+
+local dragging = false
+local dragStart = nil
+local startPosition = nil
+local activeTouch = nil
+
+dragBar.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1
         or input.UserInputType == Enum.UserInputType.Touch then
         dragging = true
         dragStart = input.Position
-        frameStart = frame.Position
-        dragInput = input
-
-        input.Changed:Connect(function()
-            if input.UserInputState == Enum.UserInputState.End then
-                dragging = false
-                dragInput = nil
-            end
-        end)
+        startPosition = frame.Position
+        if input.UserInputType == Enum.UserInputType.Touch then
+            activeTouch = input
+        end
     end
 end)
 
 UserInputService.InputChanged:Connect(function(input)
-    if dragging and dragStart and frameStart then
-        local isMouseMove = input.UserInputType == Enum.UserInputType.MouseMovement
-        local isTouchMove = input.UserInputType == Enum.UserInputType.Touch
-            and dragInput ~= nil
-        if isMouseMove or isTouchMove then
-            local delta = input.Position - dragStart
-            frame.Position = UDim2.new(
-                frameStart.X.Scale,
-                frameStart.X.Offset + delta.X,
-                frameStart.Y.Scale,
-                frameStart.Y.Offset + delta.Y
-            )
-        end
+    if not dragging or not dragStart or not startPosition then return end
+
+    local shouldMove = input.UserInputType == Enum.UserInputType.MouseMovement
+        or (activeTouch ~= nil and input == activeTouch)
+
+    if shouldMove then
+        local delta = input.Position - dragStart
+        frame.Position = UDim2.new(
+            startPosition.X.Scale,
+            startPosition.X.Offset + delta.X,
+            startPosition.Y.Scale,
+            startPosition.Y.Offset + delta.Y
+        )
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or (activeTouch ~= nil and input == activeTouch) then
+        dragging = false
+        activeTouch = nil
     end
 end)
 
@@ -429,4 +448,4 @@ task.spawn(function()
     end
 end)
 
-print("[Market Sniper v1.3] Loaded. AUTO BUY is OFF.")
+print("[Market Sniper v1.4] Loaded. AUTO BUY is OFF.")
