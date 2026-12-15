@@ -1,5 +1,5 @@
 --[[
-    MARKET SNIPER v1.7
+    MARKET SNIPER v1.8
     Version: 1.6
     Target: Chop a Tree and Grow an Egg - MarketMenu
 
@@ -84,6 +84,23 @@ local function isVisibleThroughParents(object)
     return current == playerGui
 end
 
+-- Executor-side GUI activation: Roblox TextButton has Activated (event), not Activate() (method).
+local function fireGuiButton(button)
+    if not button or not button:IsA("GuiButton") then
+        return false, "Target is not a GUI button."
+    end
+    if type(firesignal) ~= "function" then
+        return false, "Your executor does not provide firesignal; GUI auto-click is unavailable."
+    end
+    local ok, err = pcall(function()
+        firesignal(button.Activated)
+    end)
+    if not ok then
+        return false, tostring(err)
+    end
+    return true
+end
+
 local function readRow(row)
     local name = getText(row, "Name")
     local detail = getText(row, "Detail")
@@ -111,11 +128,11 @@ end
 -- UI
 local previous = playerGui:FindFirstChild("MarketSniperUI_v1_6")
 if previous then previous:Destroy() end
-local old = playerGui:FindFirstChild("MarketSniperUI_v1_7")
+local old = playerGui:FindFirstChild("MarketSniperUI_v1_8")
 if old then old:Destroy() end
 
 local screen = Instance.new("ScreenGui")
-screen.Name = "MarketSniperUI_v1_7"
+screen.Name = "MarketSniperUI_v1_8"
 screen.ResetOnSpawn = false
 screen.Parent = playerGui
 
@@ -133,7 +150,7 @@ corner.CornerRadius = UDim.new(0, 9)
 corner.Parent = frame
 
 local scroll = Instance.new("ScrollingFrame")
-scroll.Name = "SettingsScroll_v1_7"
+scroll.Name = "SettingsScroll_v1_8"
 scroll.Position = UDim2.fromOffset(0, 42)
 scroll.Size = UDim2.new(1, 0, 1, -42)
 scroll.BackgroundTransparency = 1
@@ -190,17 +207,17 @@ local function makeButton(text, y, callback)
     return button
 end
 
-local titleLabel = makeLabel("MARKET SNIPER v1.7  •  SCROLL SETTINGS", 8, 28)
--- MARKET SNIPER v1.7: mobile touch drag using GuiObject.InputChanged tracking.
+local titleLabel = makeLabel("MARKET SNIPER v1.8  •  SCROLL SETTINGS", 8, 28)
+-- MARKET SNIPER v1.8: mobile touch drag using GuiObject.InputChanged tracking.
 frame.Draggable = false
 
 local dragBar = Instance.new("TextButton")
-dragBar.Name = "MobileDragBar_v1_7"
+dragBar.Name = "MobileDragBar_v1_8"
 dragBar.Size = UDim2.new(1, 0, 0, 42)
 dragBar.Position = UDim2.fromOffset(0, 0)
 dragBar.BackgroundColor3 = Color3.fromRGB(38, 45, 58)
 dragBar.BackgroundTransparency = 0.08
-dragBar.Text = "MARKET SNIPER v1.7  |  اسحب من هنا"
+dragBar.Text = "MARKET SNIPER v1.8  |  اسحب من هنا"
 dragBar.TextColor3 = Color3.fromRGB(255, 255, 255)
 dragBar.TextSize = 14
 dragBar.Font = Enum.Font.GothamBold
@@ -375,7 +392,11 @@ local function purchaseOffer(row, data, key)
     attempted[key] = true
 
     local ok, err = pcall(function()
-        openButton:Activate()
+        local opened, openError = fireGuiButton(openButton)
+        if not opened then
+            logLabel.Text = "Open failed: " .. tostring(openError)
+            return
+        end
         task.wait(0.4)
 
         if not autoBuy then return end
@@ -399,7 +420,11 @@ local function purchaseOffer(row, data, key)
         end
 
         if not autoBuy then return end
-        priceButton:Activate()
+        local selected, selectError = fireGuiButton(priceButton)
+        if not selected then
+            logLabel.Text = "Price click failed: " .. tostring(selectError)
+            return
+        end
         task.wait(0.4)
 
         if not autoBuy then return end
@@ -410,8 +435,12 @@ local function purchaseOffer(row, data, key)
             return
         end
 
-        confirmButton:Activate()
-        logLabel.Text = "Buy clicked: " .. data.name .. " | " .. data.priceText
+        local confirmed, confirmError = fireGuiButton(confirmButton)
+        if not confirmed then
+            logLabel.Text = "Buy click failed: " .. tostring(confirmError)
+            return
+        end
+        logLabel.Text = "Buy signal sent: " .. data.name .. " | " .. data.priceText
     end)
 
     if not ok then
