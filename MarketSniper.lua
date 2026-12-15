@@ -22,12 +22,18 @@ local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
-local market = playerGui:WaitForChild("MarketMenu")
-local window = market:WaitForChild("Window")
-local buyPage = window:WaitForChild("BuyPage")
-local listHolder = buyPage:WaitForChild("ListHolder")
-local groups = listHolder:WaitForChild("Groups")
-local itemPanel = listHolder:WaitForChild("Item")
+-- Resolve market UI without blocking script startup.
+local market, window, buyPage, listHolder, groups, itemPanel
+
+local function refreshMarketReferences()
+    market = playerGui:FindFirstChild("MarketMenu")
+    window = market and market:FindFirstChild("Window")
+    buyPage = window and window:FindFirstChild("BuyPage")
+    listHolder = buyPage and buyPage:FindFirstChild("ListHolder")
+    groups = listHolder and listHolder:FindFirstChild("Groups")
+    itemPanel = listHolder and listHolder:FindFirstChild("Item")
+    return groups ~= nil and itemPanel ~= nil
+end
 
 -- State
 local scanning = false
@@ -307,7 +313,7 @@ local function getMatchingOfferPriceButton(expectedPrice)
 end
 
 local function purchaseOffer(row, data, key)
-    if not autoBuy or busy then return end
+    if not autoBuy or busy or not itemPanel then return end
 
     local openButton = row:FindFirstChild("Open")
     if not openButton or not openButton:IsA("GuiButton") then return end
@@ -367,6 +373,13 @@ end
 task.spawn(function()
     while screen.Parent do
         if scanning and not busy then
+            if not refreshMarketReferences() then
+                statusLabel.Text = "Scanner: MARKET NOT FOUND"
+                logLabel.Text = "Open the game's Market > Buy page. The panel stays open."
+                task.wait(1)
+                continue
+            end
+            statusLabel.Text = "Scanner: RUNNING"
             local found = 0
             local firstMatch = nil
 
