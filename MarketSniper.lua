@@ -1,0 +1,377 @@
+--[[
+    MARKET SNIPER
+    Version: 1.0
+    Target: Chop a Tree and Grow an Egg - MarketMenu
+
+    Features:
+      - Continuously scans visible Market Buy rows.
+      - Editable max price, minimum income, name and mutation filters.
+      - Separate START/STOP and AUTO BUY ON/OFF controls.
+      - AUTO BUY starts OFF.
+      - Purchase flow: Open listing -> select matching offer price ->
+        click price -> confirm only when Buy and Cancel are visible siblings.
+
+    Safety:
+      - No RemoteEvents / RemoteFunctions are called.
+      - If the confirmation dialog cannot be identified, no purchase is made.
+      - Test with AUTO BUY OFF first. UI layouts can change between game updates.
+]]
+
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+local market = playerGui:WaitForChild("MarketMenu")
+local window = market:WaitForChild("Window")
+local buyPage = window:WaitForChild("BuyPage")
+local listHolder = buyPage:WaitForChild("ListHolder")
+local groups = listHolder:WaitForChild("Groups")
+local itemPanel = listHolder:WaitForChild("Item")
+
+-- State
+local scanning = false
+local autoBuy = false
+local busy = false
+local attempted = {}
+
+-- Number suffixes used by the game.
+local suffixes = {
+    K = 1e3, M = 1e6, B = 1e9, T = 1e12,
+    QA = 1e15, QI = 1e18, SX = 1e21, SP = 1e24,
+    OC = 1e27, NO = 1e30
+}
+
+local function parseNumber(value)
+    if value == nil then return nil end
+
+    local s = tostring(value)
+        :gsub(",", "")
+        :gsub("%$", "")
+        :gsub("%+", "")
+        :gsub("%s+", "")
+
+    local number, suffix = s:match("([%d%.]+)([%a]+)")
+    if number then
+        return tonumber(number) * (suffixes[string.upper(suffix)] or 1)
+    end
+
+    return tonumber(s:match("[%d%.]+"))
+end
+
+local function getText(parent, childName)
+    local child = parent and parent:FindFirstChild(childName)
+    if child and (child:IsA("TextLabel") or child:IsA("TextButton") or child:IsA("TextBox")) then
+        return child.Text
+    end
+    return ""
+end
+
+local function isVisibleThroughParents(object)
+    local current = object
+    while current and current ~= playerGui do
+        if current:IsA("GuiObject") and not current.Visible then
+            return false
+        end
+        current = current.Parent
+    end
+    return current == playerGui
+end
+
+local function readRow(row)
+    local name = getText(row, "Name")
+    local detail = getText(row, "Detail")
+
+    local countFrame = row:FindFirstChild("Count")
+    local countButton = countFrame and countFrame:FindFirstChild("Button")
+    local count = getText(countButton, "Label")
+
+    local priceFrame = row:FindFirstChild("Price")
+    local priceButton = priceFrame and priceFrame:FindFirstChild("Button")
+    local money = priceButton and priceButton:FindFirstChild("Money")
+    local priceText = getText(money, "Amount")
+
+    local incomeText = detail:match("([%+%-]?%$?[%d%.]+%s*[%a]*)%s*/s")
+    return {
+        name = name,
+        detail = detail,
+        count = count,
+        priceText = priceText,
+        price = parseNumber(priceText),
+        income = parseNumber(incomeText)
+    }
+end
+
+-- UI
+local old = playerGui:FindFirstChild("MarketSniperUI")
+if old then old:Destroy() end
+
+local screen = Instance.new("ScreenGui")
+screen.Name = "MarketSniperUI"
+screen.ResetOnSpawn = false
+screen.Parent = playerGui
+
+local frame = Instance.new("Frame")
+frame.Name = "Main"
+frame.Size = UDim2.fromOffset(320, 420)
+frame.Position = UDim2.new(0, 18, 0.28, 0)
+frame.BackgroundColor3 = Color3.fromRGB(25, 28, 36)
+frame.BorderSizePixel = 0
+frame.Active = true
+frame.Parent = screen
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 9)
+corner.Parent = frame
+
+local function makeLabel(text, y, height)
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, -20, 0, height or 24)
+    label.Position = UDim2.fromOffset(10, y)
+    label.BackgroundTransparency = 1
+    label.TextColor3 = Color3.fromRGB(240, 240, 245)
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.TextYAlignment = Enum.TextYAlignment.Center
+    label.Font = Enum.Font.Gotham
+    label.TextSize = 13
+    label.Text = text
+    label.Parent = frame
+    return label
+end
+
+local function makeInput(placeholder, y, initial)
+    local box = Instance.new("TextBox")
+    box.Size = UDim2.new(1, -20, 0, 30)
+    box.Position = UDim2.fromOffset(10, y)
+    box.BackgroundColor3 = Color3.fromRGB(43, 48, 60)
+    box.TextColor3 = Color3.new(1, 1, 1)
+    box.PlaceholderColor3 = Color3.fromRGB(165, 170, 180)
+    box.PlaceholderText = placeholder
+    box.Text = initial or ""
+    box.ClearTextOnFocus = false
+    box.Font = Enum.Font.Gotham
+    box.TextSize = 13
+    box.Parent = frame
+    Instance.new("UICorner", box).CornerRadius = UDim.new(0, 6)
+    return box
+end
+
+local function makeButton(text, y, callback)
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.new(1, -20, 0, 32)
+    button.Position = UDim2.fromOffset(10, y)
+    button.BackgroundColor3 = Color3.fromRGB(55, 85, 125)
+    button.TextColor3 = Color3.new(1, 1, 1)
+    button.Font = Enum.Font.GothamBold
+    button.TextSize = 13
+    button.Text = text
+    button.Parent = frame
+    Instance.new("UICorner", button).CornerRadius = UDim.new(0, 6)
+    button.Activated:Connect(callback)
+    return button
+end
+
+makeLabel("MARKET SNIPER", 8, 28)
+makeLabel("Max price (leave blank = no limit)", 39, 20)
+local maxPriceBox = makeInput("e.g. 100", 59, "")
+makeLabel("Minimum income (leave blank = no limit)", 94, 20)
+local minIncomeBox = makeInput("e.g. 1.5T/s", 114, "")
+makeLabel("Name filter (optional)", 149, 20)
+local nameBox = makeInput("e.g. Qilin", 169, "")
+makeLabel("Required mutations, comma separated", 204, 20)
+local mutationsBox = makeInput("e.g. Rainbow, Giant", 224, "")
+
+local statusLabel = makeLabel("Scanner: STOPPED", 261, 22)
+local matchesLabel = makeLabel("Matching offers: 0", 284, 22)
+local logLabel = makeLabel("Ready. Start scanner with AUTO BUY off first.", 307, 52)
+logLabel.TextWrapped = true
+logLabel.TextYAlignment = Enum.TextYAlignment.Top
+
+local autoButton
+local scanButton
+
+autoButton = makeButton("AUTO BUY: OFF", 365, function()
+    autoBuy = not autoBuy
+    autoButton.Text = autoBuy and "AUTO BUY: ON" or "AUTO BUY: OFF"
+    autoButton.BackgroundColor3 = autoBuy
+        and Color3.fromRGB(145, 75, 55)
+        or Color3.fromRGB(55, 85, 125)
+end)
+
+scanButton = makeButton("START SCANNER", 400, function()
+    scanning = not scanning
+    scanButton.Text = scanning and "STOP SCANNER" or "START SCANNER"
+    statusLabel.Text = scanning and "Scanner: RUNNING" or "Scanner: STOPPED"
+end)
+
+local function matches(data)
+    if data.name == "" or data.price == nil then
+        return false
+    end
+
+    local maxPrice = tonumber(maxPriceBox.Text)
+    local minIncome = parseNumber(minIncomeBox.Text)
+    local wantedName = string.lower(nameBox.Text)
+
+    if wantedName ~= "" and not string.find(string.lower(data.name), wantedName, 1, true) then
+        return false
+    end
+
+    if maxPrice and data.price > maxPrice then
+        return false
+    end
+
+    if minIncome and (data.income == nil or data.income < minIncome) then
+        return false
+    end
+
+    for mutation in mutationsBox.Text:gmatch("[^,]+") do
+        mutation = mutation:match("^%s*(.-)%s*$")
+        if mutation ~= "" and not string.find(string.lower(data.detail), string.lower(mutation), 1, true) then
+            return false
+        end
+    end
+
+    return true
+end
+
+-- Only accept a confirmation dialog when Buy and Cancel are visible siblings.
+local function findConfirmationBuy()
+    for _, object in ipairs(playerGui:GetDescendants()) do
+        if object:IsA("TextButton")
+            and object.Text:lower():match("^%s*buy%s*$")
+            and isVisibleThroughParents(object) then
+
+            local parent = object.Parent
+            if parent then
+                for _, sibling in ipairs(parent:GetChildren()) do
+                    if sibling:IsA("TextButton")
+                        and sibling.Text:lower():match("^%s*cancel%s*$")
+                        and isVisibleThroughParents(sibling) then
+                        return object
+                    end
+                end
+            end
+        end
+    end
+    return nil
+end
+
+local function getMatchingOfferPriceButton(expectedPrice)
+    local offers = itemPanel:FindFirstChild("Offers")
+    if not offers then return nil end
+
+    for _, offerRow in ipairs(offers:GetChildren()) do
+        if offerRow.Name == "Row" and isVisibleThroughParents(offerRow) then
+            local price = offerRow:FindFirstChild("Price")
+            local priceButton = price and price:FindFirstChild("Button")
+            local money = priceButton and priceButton:FindFirstChild("Money")
+            local amount = getText(money, "Amount")
+
+            if priceButton and parseNumber(amount) == expectedPrice then
+                return priceButton
+            end
+        end
+    end
+    return nil
+end
+
+local function purchaseOffer(row, data, key)
+    if not autoBuy or busy then return end
+
+    local openButton = row:FindFirstChild("Open")
+    if not openButton or not openButton:IsA("GuiButton") then return end
+
+    busy = true
+    attempted[key] = true
+
+    local ok, err = pcall(function()
+        openButton:Activate()
+        task.wait(0.4)
+
+        if not autoBuy then return end
+
+        local hero = itemPanel:FindFirstChild("Hero")
+        if not hero or getText(hero, "Name") ~= data.name then
+            logLabel.Text = "Skipped: item details did not match the listing."
+            return
+        end
+
+        local detail = getText(hero, "Detail")
+        if data.detail ~= "" and detail ~= data.detail then
+            logLabel.Text = "Skipped: item detail changed; re-checking required."
+            return
+        end
+
+        local priceButton = getMatchingOfferPriceButton(data.price)
+        if not priceButton then
+            logLabel.Text = "Skipped: could not find the listing's exact offer price."
+            return
+        end
+
+        if not autoBuy then return end
+        priceButton:Activate()
+        task.wait(0.4)
+
+        if not autoBuy then return end
+
+        local confirmButton = findConfirmationBuy()
+        if not confirmButton then
+            logLabel.Text = "No verified Buy/Cancel dialog found. Nothing purchased."
+            return
+        end
+
+        confirmButton:Activate()
+        logLabel.Text = "Buy clicked: " .. data.name .. " | " .. data.priceText
+    end)
+
+    if not ok then
+        logLabel.Text = "Purchase flow error: " .. tostring(err)
+    end
+
+    task.wait(0.7)
+    busy = false
+end
+
+-- Scanner loop
+task.spawn(function()
+    while screen.Parent do
+        if scanning and not busy then
+            local found = 0
+            local firstMatch = nil
+
+            for _, row in ipairs(groups:GetChildren()) do
+                if row.Name == "Row" and isVisibleThroughParents(row) then
+                    local data = readRow(row)
+
+                    if matches(data) then
+                        found += 1
+                        firstMatch = firstMatch or data
+
+                        local key = table.concat({
+                            data.name, data.detail, data.priceText, data.count
+                        }, "|")
+
+                        if autoBuy and not attempted[key] then
+                            purchaseOffer(row, data, key)
+                            break
+                        end
+                    end
+                end
+            end
+
+            matchesLabel.Text = "Matching offers: " .. found
+
+            if firstMatch and not busy then
+                logLabel.Text = firstMatch.name .. " | " .. firstMatch.detail
+                    .. " | Price: " .. firstMatch.priceText
+                    .. " | " .. firstMatch.count
+            elseif found == 0 then
+                logLabel.Text = "No offers match the current filters."
+            end
+        end
+
+        task.wait(0.5)
+    end
+end)
+
+print("[Market Sniper] Loaded. AUTO BUY is OFF.")
