@@ -1,5 +1,5 @@
 --[[
-    MARKET SNIPER v1.9
+    MARKET SNIPER v2.0
     Version: 1.6
     Target: Chop a Tree and Grow an Egg - MarketMenu
 
@@ -128,11 +128,11 @@ end
 -- UI
 local previous = playerGui:FindFirstChild("MarketSniperUI_v1_6")
 if previous then previous:Destroy() end
-local old = playerGui:FindFirstChild("MarketSniperUI_v1_9")
+local old = playerGui:FindFirstChild("MarketSniperUI_v2_0")
 if old then old:Destroy() end
 
 local screen = Instance.new("ScreenGui")
-screen.Name = "MarketSniperUI_v1_9"
+screen.Name = "MarketSniperUI_v2_0"
 screen.ResetOnSpawn = false
 screen.Parent = playerGui
 
@@ -150,7 +150,7 @@ corner.CornerRadius = UDim.new(0, 9)
 corner.Parent = frame
 
 local scroll = Instance.new("ScrollingFrame")
-scroll.Name = "SettingsScroll_v1_9"
+scroll.Name = "SettingsScroll_v2_0"
 scroll.Position = UDim2.fromOffset(0, 42)
 scroll.Size = UDim2.new(1, 0, 1, -42)
 scroll.BackgroundTransparency = 1
@@ -207,17 +207,17 @@ local function makeButton(text, y, callback)
     return button
 end
 
-local titleLabel = makeLabel("MARKET SNIPER v1.9  •  SCROLL SETTINGS", 8, 28)
--- MARKET SNIPER v1.9: mobile touch drag using GuiObject.InputChanged tracking.
+local titleLabel = makeLabel("MARKET SNIPER v2.0  •  SCROLL SETTINGS", 8, 28)
+-- MARKET SNIPER v2.0: mobile touch drag using GuiObject.InputChanged tracking.
 frame.Draggable = false
 
 local dragBar = Instance.new("TextButton")
-dragBar.Name = "MobileDragBar_v1_9"
+dragBar.Name = "MobileDragBar_v2_0"
 dragBar.Size = UDim2.new(1, 0, 0, 42)
 dragBar.Position = UDim2.fromOffset(0, 0)
 dragBar.BackgroundColor3 = Color3.fromRGB(38, 45, 58)
 dragBar.BackgroundTransparency = 0.08
-dragBar.Text = "MARKET SNIPER v1.9  |  اسحب من هنا"
+dragBar.Text = "MARKET SNIPER v2.0  |  اسحب من هنا"
 dragBar.TextColor3 = Color3.fromRGB(255, 255, 255)
 dragBar.TextSize = 14
 dragBar.Font = Enum.Font.GothamBold
@@ -417,13 +417,18 @@ local function purchaseOffer(row, data, key)
             logLabel.Text = "Price click failed: " .. tostring(selectError)
             return
         end
-        task.wait(0.4)
+        -- The confirmation modal may appear after a short animation/network delay.
+        local confirmButton = nil
+        local deadline = os.clock() + 5
+        repeat
+            if not autoBuy then return end
+            confirmButton = findConfirmationBuy()
+            if confirmButton then break end
+            task.wait(0.1)
+        until os.clock() >= deadline
 
-        if not autoBuy then return end
-
-        local confirmButton = findConfirmationBuy()
         if not confirmButton then
-            logLabel.Text = "No verified Buy/Cancel dialog found. Nothing purchased."
+            logLabel.Text = "Confirm dialog not found after 5s. Check that price selection opened it."
             return
         end
 
@@ -432,7 +437,7 @@ local function purchaseOffer(row, data, key)
             logLabel.Text = "Buy click failed: " .. tostring(confirmError)
             return
         end
-        logLabel.Text = "Buy signal sent: " .. data.name .. " | " .. data.priceText
+        logLabel.Text = "BUY button activated: " .. data.name .. " | " .. data.priceText
     end)
 
     if not ok then
