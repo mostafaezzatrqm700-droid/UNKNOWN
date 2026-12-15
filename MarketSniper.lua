@@ -1,5 +1,5 @@
 --[[
-    MARKET SNIPER v2.4
+    MARKET SNIPER v2.5
     Version: 2.4
     Target: Chop a Tree and Grow an Egg - MarketMenu
 
@@ -139,14 +139,14 @@ end
 -- UI
 local previous = playerGui:FindFirstChild("MarketSniperUI_v1_6")
 if previous then previous:Destroy() end
-local old = playerGui:FindFirstChild("MarketSniperUI_v2_4")
+local old = playerGui:FindFirstChild("MarketSniperUI_v2_5")
 if old then old:Destroy() end
 
 local screen = Instance.new("ScreenGui")
 screen.Name = "MarketSniperUI_v2_4"
 screen.ResetOnSpawn = false
 screen.DisplayOrder = 2147483647
-screen.ZIndexBehavior = Enum.ZIndexBehavior.Global
+screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 screen.Parent = playerGui
 
 local frame = Instance.new("Frame")
@@ -156,7 +156,7 @@ frame.Position = UDim2.new(0, 18, 0.28, 0)
 frame.BackgroundColor3 = Color3.fromRGB(25, 28, 36)
 frame.BorderSizePixel = 0
 frame.Active = true
-frame.ZIndex = 100
+frame.ZIndex = 1
 frame.Parent = screen
 
 local corner = Instance.new("UICorner")
@@ -164,7 +164,7 @@ corner.CornerRadius = UDim.new(0, 9)
 corner.Parent = frame
 
 local scroll = Instance.new("ScrollingFrame")
-scroll.Name = "SettingsScroll_v2_4"
+scroll.Name = "SettingsScroll_v2_5"
 scroll.Position = UDim2.fromOffset(0, 42)
 scroll.Size = UDim2.new(1, 0, 1, -42)
 scroll.BackgroundTransparency = 1
@@ -226,7 +226,7 @@ local titleLabel = makeLabel("MARKET SNIPER v2.4  •  SCROLL SETTINGS", 8, 28)
 frame.Draggable = false
 
 local dragBar = Instance.new("TextButton")
-dragBar.Name = "MobileDragBar_v2_4"
+dragBar.Name = "MobileDragBar_v2_5"
 dragBar.Size = UDim2.new(1, 0, 0, 42)
 dragBar.Position = UDim2.fromOffset(0, 0)
 dragBar.BackgroundColor3 = Color3.fromRGB(38, 45, 58)
@@ -238,7 +238,7 @@ dragBar.Font = Enum.Font.GothamBold
 dragBar.AutoButtonColor = false
 dragBar.Active = true
 dragBar.Selectable = false
-dragBar.ZIndex = 50
+dragBar.ZIndex = 2
 dragBar.Parent = frame
 Instance.new("UICorner", dragBar).CornerRadius = UDim.new(0, 8)
 
@@ -278,7 +278,7 @@ dragBar.InputChanged:Connect(function(input)
 end)
 
 UserInputService.InputChanged:Connect(function(input)
-    if dragging and (input == dragInput
+    if dragging and (input.UserInputType == Enum.UserInputType.Touch
         or input.UserInputType == Enum.UserInputType.MouseMovement) then
         moveWindow(input)
     end
@@ -511,4 +511,4 @@ task.spawn(function()
     end
 end)
 
-print("[Market Sniper v2.4] Loaded. AUTO BUY is OFF.")
+print("[Market Sniper v2.5] Loaded. AUTO BUY is OFF.")
