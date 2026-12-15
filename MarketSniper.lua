@@ -1,5 +1,5 @@
 --[[
-    MARKET SNIPER v1.6
+    MARKET SNIPER v1.7
     Version: 1.6
     Target: Chop a Tree and Grow an Egg - MarketMenu
 
@@ -109,11 +109,11 @@ local function readRow(row)
 end
 
 -- UI
-local old = playerGui:FindFirstChild("MarketSniperUI_v1_6")
+local old = playerGui:FindFirstChild("MarketSniperUI_v1_7")
 if old then old:Destroy() end
 
 local screen = Instance.new("ScreenGui")
-screen.Name = "MarketSniperUI_v1_6"
+screen.Name = "MarketSniperUI_v1_7"
 screen.ResetOnSpawn = false
 screen.Parent = playerGui
 
@@ -130,10 +130,21 @@ local corner = Instance.new("UICorner")
 corner.CornerRadius = UDim.new(0, 9)
 corner.Parent = frame
 
+local scroll = Instance.new("ScrollingFrame")
+scroll.Name = "SettingsScroll_v1_7"
+scroll.Position = UDim2.fromOffset(0, 42)
+scroll.Size = UDim2.new(1, 0, 1, -42)
+scroll.BackgroundTransparency = 1
+scroll.BorderSizePixel = 0
+scroll.ScrollBarThickness = 6
+scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+scroll.CanvasSize = UDim2.new(0, 0, 0, 440)
+scroll.Parent = frame
+
 local function makeLabel(text, y, height)
     local label = Instance.new("TextLabel")
     label.Size = UDim2.new(1, -20, 0, height or 24)
-    label.Position = UDim2.fromOffset(10, y)
+    label.Position = UDim2.fromOffset(10, y - 39)
     label.BackgroundTransparency = 1
     label.TextColor3 = Color3.fromRGB(240, 240, 245)
     label.TextXAlignment = Enum.TextXAlignment.Left
@@ -141,14 +152,14 @@ local function makeLabel(text, y, height)
     label.Font = Enum.Font.Gotham
     label.TextSize = 13
     label.Text = text
-    label.Parent = frame
+    label.Parent = scroll
     return label
 end
 
 local function makeInput(placeholder, y, initial)
     local box = Instance.new("TextBox")
     box.Size = UDim2.new(1, -20, 0, 30)
-    box.Position = UDim2.fromOffset(10, y)
+    box.Position = UDim2.fromOffset(10, y - 39)
     box.BackgroundColor3 = Color3.fromRGB(43, 48, 60)
     box.TextColor3 = Color3.new(1, 1, 1)
     box.PlaceholderColor3 = Color3.fromRGB(165, 170, 180)
@@ -157,7 +168,7 @@ local function makeInput(placeholder, y, initial)
     box.ClearTextOnFocus = false
     box.Font = Enum.Font.Gotham
     box.TextSize = 13
-    box.Parent = frame
+    box.Parent = scroll
     Instance.new("UICorner", box).CornerRadius = UDim.new(0, 6)
     return box
 end
@@ -165,29 +176,29 @@ end
 local function makeButton(text, y, callback)
     local button = Instance.new("TextButton")
     button.Size = UDim2.new(1, -20, 0, 32)
-    button.Position = UDim2.fromOffset(10, y)
+    button.Position = UDim2.fromOffset(10, y - 39)
     button.BackgroundColor3 = Color3.fromRGB(55, 85, 125)
     button.TextColor3 = Color3.new(1, 1, 1)
     button.Font = Enum.Font.GothamBold
     button.TextSize = 13
     button.Text = text
-    button.Parent = frame
+    button.Parent = scroll
     Instance.new("UICorner", button).CornerRadius = UDim.new(0, 6)
     button.Activated:Connect(callback)
     return button
 end
 
-local titleLabel = makeLabel("MARKET SNIPER v1.6  •  DRAG TO MOVE", 8, 28)
--- MARKET SNIPER v1.6: mobile touch drag using GuiObject.InputChanged tracking.
+local titleLabel = makeLabel("MARKET SNIPER v1.7  •  SCROLL SETTINGS", 8, 28)
+-- MARKET SNIPER v1.7: mobile touch drag using GuiObject.InputChanged tracking.
 frame.Draggable = false
 
 local dragBar = Instance.new("TextButton")
-dragBar.Name = "MobileDragBar_v1_5"
+dragBar.Name = "MobileDragBar_v1_7"
 dragBar.Size = UDim2.new(1, 0, 0, 42)
 dragBar.Position = UDim2.fromOffset(0, 0)
 dragBar.BackgroundColor3 = Color3.fromRGB(38, 45, 58)
 dragBar.BackgroundTransparency = 0.08
-dragBar.Text = "MARKET SNIPER v1.6  |  اسحب من هنا"
+dragBar.Text = "MARKET SNIPER v1.7  |  اسحب من هنا"
 dragBar.TextColor3 = Color3.fromRGB(255, 255, 255)
 dragBar.TextSize = 14
 dragBar.Font = Enum.Font.GothamBold
@@ -247,43 +258,6 @@ UserInputService.InputEnded:Connect(function(input)
         dragInput = nil
     end
 end)
-
--- v1.6 mobile positioning pad: tap arrows instead of dragging.
-local movePad = Instance.new("Frame")
-movePad.Name = "MovePad_v1_6"
-movePad.Size = UDim2.fromOffset(132, 132)
-movePad.Position = UDim2.new(1, -150, 1, -170)
-movePad.BackgroundColor3 = Color3.fromRGB(25, 28, 36)
-movePad.BackgroundTransparency = 0.12
-movePad.BorderSizePixel = 0
-movePad.ZIndex = 100
-movePad.Parent = screen
-Instance.new("UICorner", movePad).CornerRadius = UDim.new(0, 12)
-
-local function addMoveButton(label, x, y, dx, dy)
-    local button = Instance.new("TextButton")
-    button.Size = UDim2.fromOffset(40, 40)
-    button.Position = UDim2.fromOffset(x, y)
-    button.BackgroundColor3 = Color3.fromRGB(65, 95, 140)
-    button.TextColor3 = Color3.new(1, 1, 1)
-    button.Text = label
-    button.TextSize = 20
-    button.Font = Enum.Font.GothamBold
-    button.ZIndex = 101
-    button.Parent = movePad
-    Instance.new("UICorner", button).CornerRadius = UDim.new(0, 8)
-    button.Activated:Connect(function()
-        frame.Position = UDim2.new(
-            frame.Position.X.Scale, frame.Position.X.Offset + dx,
-            frame.Position.Y.Scale, frame.Position.Y.Offset + dy
-        )
-    end)
-end
-
-addMoveButton("↑", 46, 4, 0, -35)
-addMoveButton("←", 4, 46, -35, 0)
-addMoveButton("→", 88, 46, 35, 0)
-addMoveButton("↓", 46, 88, 0, 35)
 
 makeLabel("Max price (leave blank = no limit)", 39, 20)
 local maxPriceBox = makeInput("e.g. 100", 59, "")
