@@ -1,6 +1,6 @@
 --[[
-    MARKET SNIPER v2.1
-    Version: 2.1
+    MARKET SNIPER v2.2
+    Version: 2.2
     Target: Chop a Tree and Grow an Egg - MarketMenu
 
     Features:
@@ -94,13 +94,11 @@ local function fireGuiButton(button)
         return false, "Executor mouse input functions are unavailable."
     end
 
-    -- Aim 40 px below center where possible, but keep the point INSIDE
-    -- smaller buttons such as the MarketConfirm BUY button.
+    -- Click the exact center of the target button.
     local position = button.AbsolutePosition
     local size = button.AbsoluteSize
     local x = position.X + size.X / 2
-    local yOffset = math.min(40, math.max(0, size.Y / 2 - 2))
-    local y = position.Y + size.Y / 2 + yOffset
+    local y = position.Y + size.Y / 2
 
     local ok, err = pcall(function()
         mousemoveabs(x, y)
@@ -141,11 +139,11 @@ end
 -- UI
 local previous = playerGui:FindFirstChild("MarketSniperUI_v1_6")
 if previous then previous:Destroy() end
-local old = playerGui:FindFirstChild("MarketSniperUI_v2_1")
+local old = playerGui:FindFirstChild("MarketSniperUI_v2_2")
 if old then old:Destroy() end
 
 local screen = Instance.new("ScreenGui")
-screen.Name = "MarketSniperUI_v2_1"
+screen.Name = "MarketSniperUI_v2_2"
 screen.ResetOnSpawn = false
 screen.Parent = playerGui
 
@@ -163,7 +161,7 @@ corner.CornerRadius = UDim.new(0, 9)
 corner.Parent = frame
 
 local scroll = Instance.new("ScrollingFrame")
-scroll.Name = "SettingsScroll_v2_1"
+scroll.Name = "SettingsScroll_v2_2"
 scroll.Position = UDim2.fromOffset(0, 42)
 scroll.Size = UDim2.new(1, 0, 1, -42)
 scroll.BackgroundTransparency = 1
@@ -220,17 +218,17 @@ local function makeButton(text, y, callback)
     return button
 end
 
-local titleLabel = makeLabel("MARKET SNIPER v2.1  •  SCROLL SETTINGS", 8, 28)
--- MARKET SNIPER v2.1: mobile touch drag using GuiObject.InputChanged tracking.
+local titleLabel = makeLabel("MARKET SNIPER v2.2  •  SCROLL SETTINGS", 8, 28)
+-- MARKET SNIPER v2.2: mobile touch drag using GuiObject.InputChanged tracking.
 frame.Draggable = false
 
 local dragBar = Instance.new("TextButton")
-dragBar.Name = "MobileDragBar_v2_1"
+dragBar.Name = "MobileDragBar_v2_2"
 dragBar.Size = UDim2.new(1, 0, 0, 42)
 dragBar.Position = UDim2.fromOffset(0, 0)
 dragBar.BackgroundColor3 = Color3.fromRGB(38, 45, 58)
 dragBar.BackgroundTransparency = 0.08
-dragBar.Text = "MARKET SNIPER v2.1  |  اسحب من هنا"
+dragBar.Text = "MARKET SNIPER v2.2  |  اسحب من هنا"
 dragBar.TextColor3 = Color3.fromRGB(255, 255, 255)
 dragBar.TextSize = 14
 dragBar.Font = Enum.Font.GothamBold
@@ -510,4 +508,4 @@ task.spawn(function()
     end
 end)
 
-print("[Market Sniper v2.1] Loaded. AUTO BUY is OFF.")
+print("[Market Sniper v2.2] Loaded. AUTO BUY is OFF.")
