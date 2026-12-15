@@ -1,5 +1,5 @@
 --[[
-    MARKET SNIPER v1.8
+    MARKET SNIPER v1.9
     Version: 1.6
     Target: Chop a Tree and Grow an Egg - MarketMenu
 
@@ -128,11 +128,11 @@ end
 -- UI
 local previous = playerGui:FindFirstChild("MarketSniperUI_v1_6")
 if previous then previous:Destroy() end
-local old = playerGui:FindFirstChild("MarketSniperUI_v1_8")
+local old = playerGui:FindFirstChild("MarketSniperUI_v1_9")
 if old then old:Destroy() end
 
 local screen = Instance.new("ScreenGui")
-screen.Name = "MarketSniperUI_v1_8"
+screen.Name = "MarketSniperUI_v1_9"
 screen.ResetOnSpawn = false
 screen.Parent = playerGui
 
@@ -150,7 +150,7 @@ corner.CornerRadius = UDim.new(0, 9)
 corner.Parent = frame
 
 local scroll = Instance.new("ScrollingFrame")
-scroll.Name = "SettingsScroll_v1_8"
+scroll.Name = "SettingsScroll_v1_9"
 scroll.Position = UDim2.fromOffset(0, 42)
 scroll.Size = UDim2.new(1, 0, 1, -42)
 scroll.BackgroundTransparency = 1
@@ -207,17 +207,17 @@ local function makeButton(text, y, callback)
     return button
 end
 
-local titleLabel = makeLabel("MARKET SNIPER v1.8  •  SCROLL SETTINGS", 8, 28)
--- MARKET SNIPER v1.8: mobile touch drag using GuiObject.InputChanged tracking.
+local titleLabel = makeLabel("MARKET SNIPER v1.9  •  SCROLL SETTINGS", 8, 28)
+-- MARKET SNIPER v1.9: mobile touch drag using GuiObject.InputChanged tracking.
 frame.Draggable = false
 
 local dragBar = Instance.new("TextButton")
-dragBar.Name = "MobileDragBar_v1_8"
+dragBar.Name = "MobileDragBar_v1_9"
 dragBar.Size = UDim2.new(1, 0, 0, 42)
 dragBar.Position = UDim2.fromOffset(0, 0)
 dragBar.BackgroundColor3 = Color3.fromRGB(38, 45, 58)
 dragBar.BackgroundTransparency = 0.08
-dragBar.Text = "MARKET SNIPER v1.8  |  اسحب من هنا"
+dragBar.Text = "MARKET SNIPER v1.9  |  اسحب من هنا"
 dragBar.TextColor3 = Color3.fromRGB(255, 255, 255)
 dragBar.TextSize = 14
 dragBar.Font = Enum.Font.GothamBold
@@ -341,24 +341,16 @@ local function matches(data)
     return true
 end
 
--- Only accept a confirmation dialog when Buy and Cancel are visible siblings.
+-- Use the exact confirmation GUI path reported by the user's inspector.
 local function findConfirmationBuy()
-    for _, object in ipairs(playerGui:GetDescendants()) do
-        if object:IsA("TextButton")
-            and object.Text:lower():match("^%s*buy%s*$")
-            and isVisibleThroughParents(object) then
+    local confirmGui = playerGui:FindFirstChild("MarketConfirm")
+    local shade = confirmGui and confirmGui:FindFirstChild("Shade")
+    local window = shade and shade:FindFirstChild("Window")
+    local confirm = window and window:FindFirstChild("Confirm")
+    local button = confirm and confirm:FindFirstChild("Button")
 
-            local parent = object.Parent
-            if parent then
-                for _, sibling in ipairs(parent:GetChildren()) do
-                    if sibling:IsA("TextButton")
-                        and sibling.Text:lower():match("^%s*cancel%s*$")
-                        and isVisibleThroughParents(sibling) then
-                        return object
-                    end
-                end
-            end
-        end
+    if button and button:IsA("GuiButton") and isVisibleThroughParents(button) then
+        return button
     end
     return nil
 end
