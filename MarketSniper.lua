@@ -178,36 +178,47 @@ local function makeButton(text, y, callback)
 end
 
 local titleLabel = makeLabel("MARKET SNIPER  •  DRAG TO MOVE", 8, 28)
+-- Reliable mouse + touch dragging. Drag using the title bar.
 titleLabel.Active = true
+local dragging = false
+local dragInput = nil
+local dragStart = nil
+local frameStart = nil
+
 titleLabel.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1
         or input.UserInputType == Enum.UserInputType.Touch then
-        local startInput = input
-        local startPosition = frame.Position
-        local dragConnection
-        dragConnection = UserInputService.InputChanged:Connect(function(changed)
-            if changed.UserInputType == Enum.UserInputType.MouseMovement
-                or changed.UserInputType == Enum.UserInputType.Touch then
-                local delta = changed.Position - startInput.Position
-                frame.Position = UDim2.new(
-                    startPosition.X.Scale,
-                    startPosition.X.Offset + delta.X,
-                    startPosition.Y.Scale,
-                    startPosition.Y.Offset + delta.Y
-                )
-            end
-        end)
-        local ended
-        ended = UserInputService.InputEnded:Connect(function(finished)
-            if finished == startInput
-                or finished.UserInputType == Enum.UserInputType.MouseButton1
-                or finished.UserInputType == Enum.UserInputType.Touch then
-                if dragConnection then dragConnection:Disconnect() end
-                if ended then ended:Disconnect() end
+        dragging = true
+        dragStart = input.Position
+        frameStart = frame.Position
+        dragInput = input
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+                dragInput = nil
             end
         end)
     end
 end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and dragStart and frameStart then
+        local isMouseMove = input.UserInputType == Enum.UserInputType.MouseMovement
+        local isTouchMove = input.UserInputType == Enum.UserInputType.Touch
+            and dragInput ~= nil
+        if isMouseMove or isTouchMove then
+            local delta = input.Position - dragStart
+            frame.Position = UDim2.new(
+                frameStart.X.Scale,
+                frameStart.X.Offset + delta.X,
+                frameStart.Y.Scale,
+                frameStart.Y.Offset + delta.Y
+            )
+        end
+    end
+end)
+
 makeLabel("Max price (leave blank = no limit)", 39, 20)
 local maxPriceBox = makeInput("e.g. 100", 59, "")
 makeLabel("Minimum income (leave blank = no limit)", 94, 20)
