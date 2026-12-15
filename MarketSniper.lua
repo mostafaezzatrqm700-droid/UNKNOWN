@@ -18,6 +18,7 @@
 ]]
 
 local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
@@ -112,7 +113,7 @@ screen.Parent = playerGui
 
 local frame = Instance.new("Frame")
 frame.Name = "Main"
-frame.Size = UDim2.fromOffset(320, 420)
+frame.Size = UDim2.fromOffset(320, 440)
 frame.Position = UDim2.new(0, 18, 0.28, 0)
 frame.BackgroundColor3 = Color3.fromRGB(25, 28, 36)
 frame.BorderSizePixel = 0
@@ -170,7 +171,37 @@ local function makeButton(text, y, callback)
     return button
 end
 
-makeLabel("MARKET SNIPER", 8, 28)
+local titleLabel = makeLabel("MARKET SNIPER  •  DRAG TO MOVE", 8, 28)
+titleLabel.Active = true
+titleLabel.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        local startInput = input
+        local startPosition = frame.Position
+        local dragConnection
+        dragConnection = UserInputService.InputChanged:Connect(function(changed)
+            if changed.UserInputType == Enum.UserInputType.MouseMovement
+                or changed.UserInputType == Enum.UserInputType.Touch then
+                local delta = changed.Position - startInput.Position
+                frame.Position = UDim2.new(
+                    startPosition.X.Scale,
+                    startPosition.X.Offset + delta.X,
+                    startPosition.Y.Scale,
+                    startPosition.Y.Offset + delta.Y
+                )
+            end
+        end)
+        local ended
+        ended = UserInputService.InputEnded:Connect(function(finished)
+            if finished == startInput
+                or finished.UserInputType == Enum.UserInputType.MouseButton1
+                or finished.UserInputType == Enum.UserInputType.Touch then
+                if dragConnection then dragConnection:Disconnect() end
+                if ended then ended:Disconnect() end
+            end
+        end)
+    end
+end)
 makeLabel("Max price (leave blank = no limit)", 39, 20)
 local maxPriceBox = makeInput("e.g. 100", 59, "")
 makeLabel("Minimum income (leave blank = no limit)", 94, 20)
