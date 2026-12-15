@@ -1,6 +1,6 @@
 --[[
-    MARKET SNIPER v2.6
-    Version: 2.4
+    MARKET SNIPER v2.7
+    Version: 2.7
     Target: Chop a Tree and Grow an Egg - MarketMenu
 
     Features:
@@ -90,24 +90,49 @@ local function fireGuiButton(button)
         return false, "Target is not a GUI button."
     end
 
-    if type(mousemoveabs) ~= "function" or type(mouse1click) ~= "function" then
-        return false, "Executor mouse input functions are unavailable."
+    if type(mousemoveabs) ~= "function"
+        or type(mouse1press) ~= "function"
+        or type(mouse1release) ~= "function" then
+        return false, "Executor press/release input functions are unavailable."
     end
 
-    -- Click the exact center of the target button.
+    if not button.Visible or not button.Interactable then
+        return false, "Target button is not visible/interactable."
+    end
+
+    -- Use the button's exact screen-space center and a real press/release pair.
     local position = button.AbsolutePosition
     local size = button.AbsoluteSize
     local x = position.X + size.X / 2
     local y = position.Y + size.Y / 2
 
+    local activated = false
+    local connection = button.Activated:Connect(function()
+        activated = true
+    end)
+
     local ok, err = pcall(function()
         mousemoveabs(x, y)
-        task.wait(0.1)
-        mouse1click()
+        task.wait(0.12)
+        mouse1press()
+        task.wait(0.10)
+        mouse1release()
     end)
 
     if not ok then
+        pcall(function() mouse1release() end)
+        connection:Disconnect()
         return false, tostring(err)
+    end
+
+    local deadline = os.clock() + 0.6
+    while not activated and os.clock() < deadline do
+        task.wait(0.03)
+    end
+    connection:Disconnect()
+
+    if not activated then
+        return false, "Input sent, but this button did not report Activated; no success assumed."
     end
     return true
 end
@@ -139,11 +164,11 @@ end
 -- UI
 local previous = playerGui:FindFirstChild("MarketSniperUI_v1_6")
 if previous then previous:Destroy() end
-local old = playerGui:FindFirstChild("MarketSniperUI_v2_6")
+local old = playerGui:FindFirstChild("MarketSniperUI_v2_7")
 if old then old:Destroy() end
 
 local screen = Instance.new("ScreenGui")
-screen.Name = "MarketSniperUI_v2_4"
+screen.Name = "MarketSniperUI_v2_7"
 screen.ResetOnSpawn = false
 screen.DisplayOrder = 2147483647
 screen.ZIndexBehavior = Enum.ZIndexBehavior.Global
@@ -164,7 +189,7 @@ corner.CornerRadius = UDim.new(0, 9)
 corner.Parent = frame
 
 local scroll = Instance.new("ScrollingFrame")
-scroll.Name = "SettingsScroll_v2_6"
+scroll.Name = "SettingsScroll_v2_7"
 scroll.Position = UDim2.fromOffset(0, 42)
 scroll.Size = UDim2.new(1, 0, 1, -42)
 scroll.BackgroundTransparency = 1
@@ -230,7 +255,7 @@ local titleLabel = makeLabel("MARKET SNIPER v2.4  •  SCROLL SETTINGS", 8, 28)
 frame.Draggable = false
 
 local dragBar = Instance.new("TextButton")
-dragBar.Name = "MobileDragBar_v2_6"
+dragBar.Name = "MobileDragBar_v2_7"
 dragBar.Size = UDim2.new(1, 0, 0, 42)
 dragBar.Position = UDim2.fromOffset(0, 0)
 dragBar.BackgroundColor3 = Color3.fromRGB(38, 45, 58)
@@ -515,4 +540,4 @@ task.spawn(function()
     end
 end)
 
-print("[Market Sniper v2.6] Loaded. AUTO BUY is OFF.")
+print("[Market Sniper v2.7] Loaded. AUTO BUY is OFF.")
