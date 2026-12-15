@@ -1,6 +1,6 @@
 --[[
-    MARKET SNIPER v1.5
-    Version: 1.5
+    MARKET SNIPER v1.6
+    Version: 1.6
     Target: Chop a Tree and Grow an Egg - MarketMenu
 
     Features:
@@ -109,11 +109,11 @@ local function readRow(row)
 end
 
 -- UI
-local old = playerGui:FindFirstChild("MarketSniperUI_v1_5")
+local old = playerGui:FindFirstChild("MarketSniperUI_v1_6")
 if old then old:Destroy() end
 
 local screen = Instance.new("ScreenGui")
-screen.Name = "MarketSniperUI_v1_5"
+screen.Name = "MarketSniperUI_v1_6"
 screen.ResetOnSpawn = false
 screen.Parent = playerGui
 
@@ -177,8 +177,8 @@ local function makeButton(text, y, callback)
     return button
 end
 
-local titleLabel = makeLabel("MARKET SNIPER v1.5  •  DRAG TO MOVE", 8, 28)
--- MARKET SNIPER v1.5: mobile touch drag using GuiObject.InputChanged tracking.
+local titleLabel = makeLabel("MARKET SNIPER v1.6  •  DRAG TO MOVE", 8, 28)
+-- MARKET SNIPER v1.6: mobile touch drag using GuiObject.InputChanged tracking.
 frame.Draggable = false
 
 local dragBar = Instance.new("TextButton")
@@ -187,7 +187,7 @@ dragBar.Size = UDim2.new(1, 0, 0, 42)
 dragBar.Position = UDim2.fromOffset(0, 0)
 dragBar.BackgroundColor3 = Color3.fromRGB(38, 45, 58)
 dragBar.BackgroundTransparency = 0.08
-dragBar.Text = "MARKET SNIPER v1.5  |  اسحب من هنا"
+dragBar.Text = "MARKET SNIPER v1.6  |  اسحب من هنا"
 dragBar.TextColor3 = Color3.fromRGB(255, 255, 255)
 dragBar.TextSize = 14
 dragBar.Font = Enum.Font.GothamBold
@@ -247,6 +247,43 @@ UserInputService.InputEnded:Connect(function(input)
         dragInput = nil
     end
 end)
+
+-- v1.6 mobile positioning pad: tap arrows instead of dragging.
+local movePad = Instance.new("Frame")
+movePad.Name = "MovePad_v1_6"
+movePad.Size = UDim2.fromOffset(132, 132)
+movePad.Position = UDim2.new(1, -150, 1, -170)
+movePad.BackgroundColor3 = Color3.fromRGB(25, 28, 36)
+movePad.BackgroundTransparency = 0.12
+movePad.BorderSizePixel = 0
+movePad.ZIndex = 100
+movePad.Parent = screen
+Instance.new("UICorner", movePad).CornerRadius = UDim.new(0, 12)
+
+local function addMoveButton(label, x, y, dx, dy)
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.fromOffset(40, 40)
+    button.Position = UDim2.fromOffset(x, y)
+    button.BackgroundColor3 = Color3.fromRGB(65, 95, 140)
+    button.TextColor3 = Color3.new(1, 1, 1)
+    button.Text = label
+    button.TextSize = 20
+    button.Font = Enum.Font.GothamBold
+    button.ZIndex = 101
+    button.Parent = movePad
+    Instance.new("UICorner", button).CornerRadius = UDim.new(0, 8)
+    button.Activated:Connect(function()
+        frame.Position = UDim2.new(
+            frame.Position.X.Scale, frame.Position.X.Offset + dx,
+            frame.Position.Y.Scale, frame.Position.Y.Offset + dy
+        )
+    end)
+end
+
+addMoveButton("↑", 46, 4, 0, -35)
+addMoveButton("←", 4, 46, -35, 0)
+addMoveButton("→", 88, 46, 35, 0)
+addMoveButton("↓", 46, 88, 0, 35)
 
 makeLabel("Max price (leave blank = no limit)", 39, 20)
 local maxPriceBox = makeInput("e.g. 100", 59, "")
@@ -458,4 +495,4 @@ task.spawn(function()
     end
 end)
 
-print("[Market Sniper v1.5] Loaded. AUTO BUY is OFF.")
+print("[Market Sniper v1.6] Loaded. AUTO BUY is OFF.")
