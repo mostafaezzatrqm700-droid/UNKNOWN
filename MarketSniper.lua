@@ -1,5 +1,5 @@
 --[[
-    MARKET SNIPER v2.5
+    MARKET SNIPER v2.6
     Version: 2.4
     Target: Chop a Tree and Grow an Egg - MarketMenu
 
@@ -139,14 +139,14 @@ end
 -- UI
 local previous = playerGui:FindFirstChild("MarketSniperUI_v1_6")
 if previous then previous:Destroy() end
-local old = playerGui:FindFirstChild("MarketSniperUI_v2_5")
+local old = playerGui:FindFirstChild("MarketSniperUI_v2_6")
 if old then old:Destroy() end
 
 local screen = Instance.new("ScreenGui")
 screen.Name = "MarketSniperUI_v2_4"
 screen.ResetOnSpawn = false
 screen.DisplayOrder = 2147483647
-screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screen.ZIndexBehavior = Enum.ZIndexBehavior.Global
 screen.Parent = playerGui
 
 local frame = Instance.new("Frame")
@@ -164,7 +164,7 @@ corner.CornerRadius = UDim.new(0, 9)
 corner.Parent = frame
 
 local scroll = Instance.new("ScrollingFrame")
-scroll.Name = "SettingsScroll_v2_5"
+scroll.Name = "SettingsScroll_v2_6"
 scroll.Position = UDim2.fromOffset(0, 42)
 scroll.Size = UDim2.new(1, 0, 1, -42)
 scroll.BackgroundTransparency = 1
@@ -172,6 +172,7 @@ scroll.BorderSizePixel = 0
 scroll.ScrollBarThickness = 6
 scroll.ScrollingDirection = Enum.ScrollingDirection.Y
 scroll.CanvasSize = UDim2.new(0, 0, 0, 440)
+scroll.ZIndex = 2
 scroll.Parent = frame
 
 local function makeLabel(text, y, height)
@@ -179,6 +180,7 @@ local function makeLabel(text, y, height)
     label.Size = UDim2.new(1, -20, 0, height or 24)
     label.Position = UDim2.fromOffset(10, y - 39)
     label.BackgroundTransparency = 1
+    label.ZIndex = 3
     label.TextColor3 = Color3.fromRGB(240, 240, 245)
     label.TextXAlignment = Enum.TextXAlignment.Left
     label.TextYAlignment = Enum.TextYAlignment.Center
@@ -194,6 +196,7 @@ local function makeInput(placeholder, y, initial)
     box.Size = UDim2.new(1, -20, 0, 30)
     box.Position = UDim2.fromOffset(10, y - 39)
     box.BackgroundColor3 = Color3.fromRGB(43, 48, 60)
+    box.ZIndex = 3
     box.TextColor3 = Color3.new(1, 1, 1)
     box.PlaceholderColor3 = Color3.fromRGB(165, 170, 180)
     box.PlaceholderText = placeholder
@@ -211,6 +214,7 @@ local function makeButton(text, y, callback)
     button.Size = UDim2.new(1, -20, 0, 32)
     button.Position = UDim2.fromOffset(10, y - 39)
     button.BackgroundColor3 = Color3.fromRGB(55, 85, 125)
+    button.ZIndex = 3
     button.TextColor3 = Color3.new(1, 1, 1)
     button.Font = Enum.Font.GothamBold
     button.TextSize = 13
@@ -226,7 +230,7 @@ local titleLabel = makeLabel("MARKET SNIPER v2.4  •  SCROLL SETTINGS", 8, 28)
 frame.Draggable = false
 
 local dragBar = Instance.new("TextButton")
-dragBar.Name = "MobileDragBar_v2_5"
+dragBar.Name = "MobileDragBar_v2_6"
 dragBar.Size = UDim2.new(1, 0, 0, 42)
 dragBar.Position = UDim2.fromOffset(0, 0)
 dragBar.BackgroundColor3 = Color3.fromRGB(38, 45, 58)
@@ -238,7 +242,7 @@ dragBar.Font = Enum.Font.GothamBold
 dragBar.AutoButtonColor = false
 dragBar.Active = true
 dragBar.Selectable = false
-dragBar.ZIndex = 2
+dragBar.ZIndex = 4
 dragBar.Parent = frame
 Instance.new("UICorner", dragBar).CornerRadius = UDim.new(0, 8)
 
@@ -511,4 +515,4 @@ task.spawn(function()
     end
 end)
 
-print("[Market Sniper v2.5] Loaded. AUTO BUY is OFF.")
+print("[Market Sniper v2.6] Loaded. AUTO BUY is OFF.")
