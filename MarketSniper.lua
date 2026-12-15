@@ -109,6 +109,8 @@ local function readRow(row)
 end
 
 -- UI
+local previous = playerGui:FindFirstChild("MarketSniperUI_v1_6")
+if previous then previous:Destroy() end
 local old = playerGui:FindFirstChild("MarketSniperUI_v1_7")
 if old then old:Destroy() end
 
