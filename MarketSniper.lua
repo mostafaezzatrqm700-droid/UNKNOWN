@@ -1,6 +1,6 @@
 --[[
-    MARKET SNIPER
-    Version: 1.0
+    MARKET SNIPER v1.3
+    Version: 1.3
     Target: Chop a Tree and Grow an Egg - MarketMenu
 
     Features:
@@ -109,11 +109,11 @@ local function readRow(row)
 end
 
 -- UI
-local old = playerGui:FindFirstChild("MarketSniperUI")
+local old = playerGui:FindFirstChild("MarketSniperUI_v1_3")
 if old then old:Destroy() end
 
 local screen = Instance.new("ScreenGui")
-screen.Name = "MarketSniperUI"
+screen.Name = "MarketSniperUI_v1_3"
 screen.ResetOnSpawn = false
 screen.Parent = playerGui
 
@@ -177,7 +177,7 @@ local function makeButton(text, y, callback)
     return button
 end
 
-local titleLabel = makeLabel("MARKET SNIPER  •  DRAG TO MOVE", 8, 28)
+local titleLabel = makeLabel("MARKET SNIPER v1.3  •  DRAG TO MOVE", 8, 28)
 -- Reliable mouse + touch dragging. Drag using the title bar.
 titleLabel.Active = true
 local dragging = false
@@ -429,4 +429,4 @@ task.spawn(function()
     end
 end)
 
-print("[Market Sniper] Loaded. AUTO BUY is OFF.")
+print("[Market Sniper v1.3] Loaded. AUTO BUY is OFF.")
