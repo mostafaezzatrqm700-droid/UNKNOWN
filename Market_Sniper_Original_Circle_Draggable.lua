@@ -758,7 +758,7 @@ task.spawn(function()
                     local list = ask("list", kind, CURRENCY, cat, 1) -- page 1 = cheapest listings
                     if list and list.code == "Later" then
                         status.Text = "Market is busy, waiting..."
-                        task.wait(1.2)
+                        task.wait(0.1)
                     elseif list and list.ok and type(list.entries) == "table" then
                         local fit = 0
                         for _, e in list.entries do if wanted(e, kind) then fit += 1 end end
@@ -774,7 +774,7 @@ task.spawn(function()
                                 local r = ask("buy", e.Id, CURRENCY, e.Price)
                                 if r and (r.code == "Later" or r.code == "Pending") then
                                     tried[e.Id] = nil -- the game said "wait", not "no": try it again next round
-                                    task.wait(1.2)
+                                    task.wait(0.1)
                                     break
                                 end
                                 local got = r and r.ok and r.code ~= "Refunded"
@@ -787,7 +787,7 @@ task.spawn(function()
                             end
                         end
                     end
-                    task.wait(0.6) -- one request per category each round; raise it if the game answers "busy" often
+                    task.wait(0.1) -- one request per category each round; raise it if the game answers "busy" often
                 end
             end
         end
